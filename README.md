@@ -2,7 +2,7 @@
 
 **Commit your mental model before it runs.**
 
-- **Live Demo:** https://buildwithtolu.github.io/DryRun/
+- **Live Demo (Vercel):** https://dryrun-edu.vercel.app/
 - **Repository:** https://github.com/buildwithtolu/DryRun
 
 ---

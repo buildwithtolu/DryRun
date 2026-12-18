@@ -5,6 +5,7 @@ dist/
 .env
 .env.*
 coverage/
+.vercel/
 design-refs/
 DESIGN.md
 plan.md
