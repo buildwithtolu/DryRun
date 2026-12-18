@@ -1,0 +1,24 @@
+{
+  "name": "dryrun-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DryRun: Commit your mental model before it runs (ConstructEd 2026)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @dryrun/web run dev",
+    "build": "npm --workspace @dryrun/web run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/engine/tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
+    "verify": "tsx scripts/verify.ts && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.7"
+  }
+}
