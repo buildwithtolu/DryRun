@@ -26,6 +26,12 @@ const STROKE_BY_TAG: Record<string, string> = {
   '@0x3E': '#c42b1c',
 };
 
+const FRAME_STATUS_TEXT: Record<string, string> = {
+  active: 'Active',
+  suspended: 'Waiting',
+  returning: 'Returning',
+};
+
 function getAddrClass(tag: string): string {
   return ADDR_CLASS_BY_TAG[tag] ?? 'addr-cobalt';
 }
@@ -36,14 +42,14 @@ function getAddrStroke(tag: string): string {
 
 function renderValueRef(ref: ValueRef, envLabelById: Map<string, string>) {
   if (ref.kind === 'primitive') {
-    return <span>{ref.display}</span>;
+    return <span className="mono">{ref.display}</span>;
   }
   if (ref.kind === 'heap-ref') {
-    return <span className={`address-pill ${getAddrClass(ref.addressTag)}`}>{ref.addressTag}</span>;
+    return <span className={`address-tag ${getAddrClass(ref.addressTag)}`}>{ref.addressTag}</span>;
   }
   const envLabel = ref.closureEnvId ? envLabelById.get(ref.closureEnvId) ?? ref.closureEnvId : null;
   return (
-    <span className="mono-pill is-code">
+    <span className="fn-ref-chip">
       {ref.label}
       {envLabel ? ` → ${envLabel}` : ''}
     </span>
@@ -92,7 +98,7 @@ function HeapMemoryPanel({
       const x1 = srcRect.right - base.left;
       const y1 = srcRect.top + srcRect.height / 2 - base.top;
       const x2 = targetRect.left - base.left;
-      const y2 = targetRect.top + 16 - base.top;
+      const y2 = targetRect.top + 18 - base.top;
       const dx = Math.max(18, Math.abs(x2 - x1) * 0.45);
       lines.push({
         key: `${targetId}-${idx}`,
@@ -115,10 +121,10 @@ function HeapMemoryPanel({
   }, [computeLines, heap, stackLocals]);
 
   return (
-    <div className="runtime-block">
-      <div className="runtime-block-head">
-        <span className="label-tiny">Heap Objects &amp; Pointers</span>
-        <span className="label-muted">Matching @0x tags share the same object</span>
+    <div className="evidence-group">
+      <div className="evidence-head">
+        <h2 className="evidence-title">Heap memory and pointers</h2>
+        <span className="evidence-meta">Matching tags share an object</span>
       </div>
 
       <div className="heap-map" ref={containerRef}>
@@ -130,15 +136,15 @@ function HeapMemoryPanel({
               fill="none"
               stroke={c.stroke}
               strokeWidth={1.6}
-              strokeOpacity={0.75}
+              strokeOpacity={0.7}
             />
           ))}
         </svg>
 
         <div className="heap-vars-rail">
-          <span className="label-muted">Stack References</span>
+          <span className="evidence-subhead">Variables</span>
           {stackLocals.length === 0 ? (
-            <span className="empty-state">(Stack empty)</span>
+            <span className="empty-note">No active pointers</span>
           ) : (
             stackLocals.map((item) => (
               <div
@@ -147,8 +153,8 @@ function HeapMemoryPanel({
                 data-heap-src={item.ref.heapId}
                 data-heap-tag={item.ref.addressTag}
               >
-                <span>{item.name}</span>
-                <span className={`address-pill ${getAddrClass(item.ref.addressTag)}`}>
+                <span className="mono">{item.name}</span>
+                <span className={`address-tag ${getAddrClass(item.ref.addressTag)}`}>
                   {item.ref.addressTag}
                 </span>
               </div>
@@ -163,19 +169,19 @@ function HeapMemoryPanel({
               data-heap-target={obj.id}
               className={`heap-card ${obj.mutatedOnStep ? 'is-mutated' : ''}`}
             >
-              <div className="heap-card-head">
-                <span className="heap-card-label">{obj.label}</span>
-                <div className="badge-row">
-                  {obj.mutatedOnStep && <span className="mono-pill is-vermilion">Mutated</span>}
-                  <span className={`address-pill ${getAddrClass(obj.addressTag)}`}>
+              <div className="card-head-row">
+                <span className="card-title-mono">{obj.label}</span>
+                <div className="card-meta-inline">
+                  {obj.mutatedOnStep && <span className="state-note is-accent">Updated</span>}
+                  <span className={`address-tag ${getAddrClass(obj.addressTag)}`}>
                     {obj.addressTag}
                   </span>
                 </div>
               </div>
-              <div className="heap-entries-inline">
+              <div className="entries-row">
                 {Object.entries(obj.entries).map(([k, val]) => (
-                  <div key={k} className="heap-entry-chip">
-                    <span style={{ color: 'var(--ink-secondary)' }}>{k}:</span>
+                  <div key={k} className="entry-chip">
+                    <span className="entry-key">{k}:</span>
                     {renderValueRef(val, envLabelById)}
                   </div>
                 ))}
@@ -189,10 +195,14 @@ function HeapMemoryPanel({
 }
 
 export function RuntimeStage() {
-  const { activeChallenge, currentSnapshot } = useSessionStore();
+  const { activeChallenge, currentSnapshot, runnerState, activeCheckpoint } = useSessionStore();
   const visible = new Set(activeChallenge.visiblePanels);
   const framesTopDown = [...currentSnapshot.callStack].reverse();
   const envLabelById = new Map(currentSnapshot.closureEnvs.map((e) => [e.id, e.label]));
+  const isQueueGate =
+    runnerState.phase === 'awaiting-prediction' && activeCheckpoint?.focusPanel === 'queues';
+  const hideReturnValue =
+    runnerState.phase === 'awaiting-prediction' && activeCheckpoint?.focusPanel === 'console';
 
   const stackHeapRefs: Array<{
     frameName: string;
@@ -208,58 +218,59 @@ export function RuntimeStage() {
   }
 
   return (
-    <section className="runtime-stage" aria-label="Runtime Machine State">
+    <aside className="proof-inspector" aria-label="Runtime state inspector">
       {visible.has('stack') && (
-        <div className="runtime-block">
-          <div className="runtime-block-head">
-            <span className="label-tiny">Call Stack</span>
-            <span className="label-muted">
-              {framesTopDown.length} frame{framesTopDown.length === 1 ? '' : 's'} &middot; top runs active line
+        <div className="evidence-group">
+          <div className="evidence-head">
+            <h2 className="evidence-title">Call stack</h2>
+            <span className="evidence-meta">
+              {framesTopDown.length} {framesTopDown.length === 1 ? 'frame' : 'frames'}, top executes next
             </span>
           </div>
 
           {framesTopDown.length === 0 ? (
-            <div className="empty-state">(Call Stack Empty)</div>
+            <div className="empty-note">Call stack is empty.</div>
           ) : (
             <div className="stack-list">
               {framesTopDown.map((frame, idx) => (
                 <div
                   key={frame.id}
-                  className={`stack-card ${
+                  className={`frame-card ${
                     frame.status === 'active'
                       ? 'is-active'
                       : frame.status === 'returning'
                         ? 'is-returning'
-                        : 'is-suspended'
+                        : 'is-waiting'
                   }`}
                 >
-                  <div className="frame-top">
+                  <div className="card-head-row">
                     <span className="frame-name">{frame.name}</span>
-                    <div className="badge-row">
-                      {idx === 0 && <span className="mono-pill is-vermilion">Top</span>}
+                    <div className="card-meta-inline">
                       {frame.origin && frame.origin !== 'call-stack' && (
-                        <span className="mono-pill">From {frame.origin}</span>
+                        <span className="state-note">From {frame.origin}</span>
                       )}
                       <span
-                        className={`mono-pill ${
-                          frame.status === 'returning' ? 'is-green' : ''
+                        className={`state-note ${
+                          idx === 0 && frame.status === 'active'
+                            ? 'is-accent'
+                            : frame.status === 'returning'
+                              ? 'is-green'
+                              : ''
                         }`}
                       >
-                        {frame.status}
+                        {FRAME_STATUS_TEXT[frame.status] ?? frame.status}
+                        {frame.returnValue !== undefined && !hideReturnValue
+                          ? `: ${frame.returnValue}`
+                          : ''}
                       </span>
-                      {frame.returnValue !== undefined && (
-                        <span className="mono-pill is-green is-code">
-                          &rarr; Returning: {frame.returnValue}
-                        </span>
-                      )}
                     </div>
                   </div>
 
                   {Object.keys(frame.locals).length > 0 && (
-                    <div className="locals-row">
+                    <div className="entries-row">
                       {Object.entries(frame.locals).map(([k, v]) => (
-                        <span key={k} className="local-chip">
-                          <span style={{ color: 'var(--ink-muted)' }}>{k}:</span>
+                        <span key={k} className="entry-chip">
+                          <span className="entry-key">{k} =</span>
                           {renderValueRef(v, envLabelById)}
                         </span>
                       ))}
@@ -267,8 +278,8 @@ export function RuntimeStage() {
                   )}
 
                   {frame.pendingAfterReturn && (
-                    <div className="pending-strip">
-                      Waiting after return: {frame.pendingAfterReturn}
+                    <div className="pending-note">
+                      Next after return: <span className="mono">{frame.pendingAfterReturn}</span>
                     </div>
                   )}
                 </div>
@@ -287,14 +298,14 @@ export function RuntimeStage() {
       )}
 
       {visible.has('closures') && (
-        <div className="runtime-block">
-          <div className="runtime-block-head">
-            <span className="label-tiny">Closure Scope Bindings</span>
-            <span className="label-muted">Variables remembered by inner functions</span>
+        <div className="evidence-group">
+          <div className="evidence-head">
+            <h2 className="evidence-title">Closure scopes</h2>
+            <span className="evidence-meta">Live variable bindings</span>
           </div>
 
           {currentSnapshot.closureEnvs.length === 0 ? (
-            <div className="empty-state">(No active closure environments)</div>
+            <div className="empty-note">No active closure scopes.</div>
           ) : (
             <div className="closure-grid">
               {currentSnapshot.closureEnvs.map((env) => (
@@ -302,17 +313,17 @@ export function RuntimeStage() {
                   key={env.id}
                   className={`closure-card ${env.shared ? 'is-shared' : ''}`}
                 >
-                  <div className="heap-card-head">
-                    <span className="heap-card-label">{env.label}</span>
-                    <span className={`mono-pill ${env.shared ? 'is-vermilion' : ''}`}>
+                  <div className="card-head-row">
+                    <span className="card-title-mono">{env.label}</span>
+                    <span className={`state-note ${env.shared ? 'is-accent' : ''}`}>
                       {env.shared ? 'Shared' : 'Isolated'}
                     </span>
                   </div>
-                  <div className="heap-entries-inline">
+                  <div className="entries-row">
                     {Object.entries(env.bindings).map(([k, v]) => (
-                      <div key={k} className="heap-entry-chip">
-                        <span style={{ color: 'var(--ink-secondary)' }}>{k}:</span>
-                        <strong>{v}</strong>
+                      <div key={k} className="entry-chip">
+                        <span className="entry-key">{k} =</span>
+                        <strong className="mono">{v}</strong>
                       </div>
                     ))}
                   </div>
@@ -324,42 +335,44 @@ export function RuntimeStage() {
       )}
 
       {visible.has('queues') && (
-        <div className="runtime-block">
-          <div className="runtime-block-head">
-            <span className="label-tiny">Event Loop Queues</span>
-            <span className="label-muted">Call Stack &rarr; 1. Microtasks &rarr; 2. Macrotasks</span>
+        <div className="evidence-group">
+          <div className="evidence-head">
+            <h2 className="evidence-title">Event loop queues</h2>
+            <span className="evidence-meta">
+              {isQueueGate ? 'Compare queued callbacks' : 'Microtasks drain before macrotasks'}
+            </span>
           </div>
 
           <div className="queues-grid">
-            <div className="queue-box">
-              <div className="heap-card-head">
-                <span className="heap-card-label">1. Microtask Queue</span>
-                <span className="mono-pill is-vermilion">Drains All First</span>
+            <div className="queue-card">
+              <div className="card-head-row">
+                <span className="queue-title">Microtask queue</span>
+                {!isQueueGate && <span className="state-note is-accent">Runs first</span>}
               </div>
               {currentSnapshot.microtaskQueue.length === 0 ? (
-                <div className="empty-state">(Queue Empty)</div>
+                <div className="empty-note">Empty</div>
               ) : (
                 currentSnapshot.microtaskQueue.map((task) => (
                   <div key={task.id} className="queue-task">
-                    <span>{task.label}</span>
-                    <span style={{ color: 'var(--ink-muted)' }}>L{task.sourceLine}</span>
+                    <span className="mono queue-label">{task.label}</span>
+                    <span className="entry-key queue-line">Line {task.sourceLine}</span>
                   </div>
                 ))
               )}
             </div>
 
-            <div className="queue-box">
-              <div className="heap-card-head">
-                <span className="heap-card-label">2. Macrotask Queue</span>
-                <span className="mono-pill">Runs Next One</span>
+            <div className="queue-card">
+              <div className="card-head-row">
+                <span className="queue-title">Macrotask queue</span>
+                {!isQueueGate && <span className="state-note">Runs next</span>}
               </div>
               {currentSnapshot.macrotaskQueue.length === 0 ? (
-                <div className="empty-state">(Queue Empty)</div>
+                <div className="empty-note">Empty</div>
               ) : (
                 currentSnapshot.macrotaskQueue.map((task) => (
                   <div key={task.id} className="queue-task">
-                    <span>{task.label}</span>
-                    <span style={{ color: 'var(--ink-muted)' }}>L{task.sourceLine}</span>
+                    <span className="mono queue-label">{task.label}</span>
+                    <span className="entry-key queue-line">Line {task.sourceLine}</span>
                   </div>
                 ))
               )}
@@ -369,19 +382,22 @@ export function RuntimeStage() {
       )}
 
       {visible.has('console') && (
-        <div className="runtime-block">
-          <div className="runtime-block-head">
-            <span className="label-tiny">Console Output Timeline</span>
-            <span className="label-muted">{currentSnapshot.consoleOutput.length} Logged</span>
+        <div className="evidence-group">
+          <div className="evidence-head">
+            <h2 className="evidence-title">Console output</h2>
+            <span className="evidence-meta">
+              {currentSnapshot.consoleOutput.length}{' '}
+              {currentSnapshot.consoleOutput.length === 1 ? 'line' : 'lines'}
+            </span>
           </div>
 
           {currentSnapshot.consoleOutput.length === 0 ? (
-            <div className="empty-state">(No console output yet)</div>
+            <div className="empty-note">No output logged yet.</div>
           ) : (
             <div className="console-list">
               {currentSnapshot.consoleOutput.map((entry, idx) => (
                 <span key={`${idx}-${entry}`} className="console-item">
-                  <span style={{ color: 'var(--ink-muted)', fontSize: 10 }}>#{idx + 1}</span>
+                  <span className="console-idx">{idx + 1}</span>
                   <span>{JSON.stringify(entry)}</span>
                 </span>
               ))}
@@ -389,6 +405,6 @@ export function RuntimeStage() {
           )}
         </div>
       )}
-    </section>
+    </aside>
   );
 }

@@ -260,7 +260,7 @@ export const closuresChallenges: Challenge[] = [
       {
         id: 'clo-diag-cp1',
         gateBeforeStepIndex: 3,
-        prompt: 'The `for (var i = ...)` loop just finished. What value of `i` does `fns[0]` see in its closure binding?',
+        prompt: 'The `for (var i = ...)` loop is about to run its final `i++` and exit. What value of `i` does `fns[0]` see in its closure binding?',
         focusPanel: 'closures',
         consolidationNote: '`var i` shares a single binding across all 3 callbacks, now holding exit value `3`.',
         options: [

@@ -92,7 +92,9 @@ function buildCalibrationInterpretation(
     return 'Complete at least one prediction gate to measure confidence calibration.';
   }
   if (overallAccuracyPct < 50 && illusionCount === 0) {
-    return 'Conscious knowledge gap: accuracy is low with zero high-confidence misses. You recognized uncertainty rather than falling into an illusion of competence.';
+    return bias === 'overconfident'
+      ? 'Conscious knowledge gap: accuracy is low with zero high-confidence misses. Average confidence still exceeded accuracy, though you recognized uncertainty rather than falling into an illusion of competence.'
+      : 'Conscious knowledge gap: accuracy is low with zero high-confidence misses. You recognized uncertainty rather than falling into an illusion of competence.';
   }
   if (illusionCount > 0 && bias === 'overconfident') {
     return `Overconfident calibration (${illusionCount} high-confidence miss${illusionCount === 1 ? '' : 'es'}): mental model felt certain where machine execution diverged.`;

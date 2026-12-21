@@ -604,7 +604,7 @@ export const recursionChallenges: Challenge[] = [
       {
         stepIndex: 5,
         line: 6,
-        annotation: 'wrap(2) binds inner = "[1:core]" (with level = 2) and returns "[2:[1:core]]".',
+        annotation: 'wrap(2) binds inner = "[1:core]" (with level = 2) and prepares line 6.',
         callStack: [
           {
             id: 'w-2',

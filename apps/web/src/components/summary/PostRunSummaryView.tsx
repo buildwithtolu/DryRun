@@ -1,6 +1,6 @@
 import { getMisconceptionMeta, getPairedChallenge } from '@dryrun/engine';
 import { useSessionStore } from '../../store/useSessionStore';
-import { CONCEPT_TITLES, MODULE_NUMBERS, ROLE_LABELS } from '../common/moduleLabels';
+import { CONCEPT_TITLES, ROLE_LABELS } from '../common/moduleLabels';
 
 export function PostRunSummaryView() {
   const {
@@ -15,45 +15,32 @@ export function PostRunSummaryView() {
 
   const resolutions = Object.values(challengeRunnerState.resolutions);
   const conceptTitle = CONCEPT_TITLES[activeChallenge.conceptId] ?? activeChallenge.conceptId;
-  const moduleNum = MODULE_NUMBERS[activeChallenge.conceptId] ?? 'Module';
   const roleTitle = ROLE_LABELS[activeChallenge.role];
 
   if (challengeRunnerState.phase !== 'completed' || resolutions.length === 0) {
     return (
-      <section id="view-summary" aria-label="Challenge In Progress">
-        <div className="summary-container">
-          <div className="summary-head">
-            <div className="mono" style={{ fontSize: 11 }}>
-              {moduleNum} &middot; {conceptTitle} &middot; {roleTitle}
-            </div>
-            <div className="mono" style={{ fontSize: 11 }}>
-              Status: In Progress
-            </div>
-          </div>
-          <h1 className="summary-headline" style={{ fontSize: 'clamp(1.9rem, 3.4vw, 2.7rem)' }}>
-            CHALLENGE IN PROGRESS.
-          </h1>
-          <p style={{ color: 'var(--ink-secondary)', maxWidth: '58ch', marginBottom: 22 }}>
-            Complete all checkpoint gates in <strong>{activeChallenge.title}</strong> to generate
-            a verified accuracy and confidence summary.
+      <section id="view-summary" className="folio-shell" aria-label="Challenge in progress">
+        <div className="folio-sheet">
+          <h1 className="ts-title folio-title">Challenge in progress</h1>
+          <p className="folio-lead">
+            Complete every checkpoint in <strong>{activeChallenge.title}</strong> to generate a
+            verified accuracy and confidence summary.
           </p>
-          <div className="summary-footer">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              <button
-                type="button"
-                className="btn-monograph"
-                onClick={() => openChallenge(activeChallenge.id, 'challenge')}
-              >
-                Resume Challenge &rarr;
-              </button>
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => navigateTo('entry')}
-              >
-                Return to Modules
-              </button>
-            </div>
+          <div className="folio-actions">
+            <button
+              type="button"
+              className="ts-button"
+              onClick={() => openChallenge(activeChallenge.id, 'challenge')}
+            >
+              Resume challenge
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => navigateTo('entry')}
+            >
+              All modules
+            </button>
           </div>
         </div>
       </section>
@@ -85,15 +72,15 @@ export function PostRunSummaryView() {
 
   const diagnosisLead =
     divergenceCount === 0
-      ? 'Mental model aligned with machine execution.'
+      ? 'Mental model matched runtime execution on every checkpoint.'
       : illusionCount > 0
-        ? 'High-confidence mental model divergence detected.'
-        : 'Mental model friction surfaced and repaired.';
+        ? 'High-confidence mismatch detected and explained.'
+        : 'Knowledge gap surfaced and repaired.';
 
   const diagnosisDetail =
     triggeredMeta.length > 0
-      ? `Primary collision in ${conceptTitle}: ${triggeredMeta[0]!.title}.`
-      : `All ${totalGates} checkpoint gates in ${activeChallenge.title} cleared on first attempt.`;
+      ? `Primary mismatch: ${triggeredMeta[0]!.title}.`
+      : `All ${totalGates} checkpoints cleared on the first attempt.`;
 
   const pairedChallenge = getPairedChallenge(activeChallenge);
   const nextIncompleteChallenge = curriculum.find(
@@ -101,140 +88,116 @@ export function PostRunSummaryView() {
   );
 
   return (
-    <section id="view-summary" aria-label="Post-Run Summary">
-      <div className="summary-container">
-        <div className="summary-head">
-          <div className="mono" style={{ fontSize: 11 }}>
-            {moduleNum} &middot; {conceptTitle}: {activeChallenge.title}
-          </div>
-          <div className="mono" style={{ fontSize: 11 }}>
-            {roleTitle}
+    <section id="view-summary" className="folio-shell" aria-label="Run summary">
+      <div className="folio-sheet">
+        <div className="folio-head">
+          <div>
+            <h1 className="ts-title folio-title">
+              {conceptTitle} {roleTitle.toLowerCase()} complete
+            </h1>
+            <p className="folio-lead">
+              {diagnosisLead} {diagnosisDetail}
+            </p>
           </div>
         </div>
 
-        <h1 className="summary-headline">
-          RUN
-          <br />
-          COMPLETE.
-        </h1>
-
-        <div className="stats-grid">
-          <div className="stat-block">
-            <div className="stat-label">First-Try Accuracy</div>
-            <div className="stat-value">
-              {rawAccuracyPct}
-              <span className="stat-unit">%</span>
-            </div>
-            <div className="stat-subtext">
-              {String(clearedCount).padStart(2, '0')}/{String(totalGates).padStart(2, '0')} gates
-              cleared
-            </div>
+        <div className="summary-metrics">
+          <div className="metric-block">
+            <span className="metric-label">First-try accuracy</span>
+            <span className="metric-number">{rawAccuracyPct}%</span>
+            <span className="metric-detail">
+              {clearedCount} of {totalGates} checkpoints matched
+            </span>
           </div>
 
-          <div className="stat-block">
-            <div className="stat-label">Divergences</div>
-            <div className="stat-value">{String(divergenceCount).padStart(2, '0')}</div>
-            <div
-              className="stat-subtext"
-              style={{
-                color: divergenceCount > 0 ? 'var(--accent-vermilion)' : 'var(--accent-green)',
-              }}
+          <div className="metric-block">
+            <span className="metric-label">Mismatches</span>
+            <span className="metric-number">{divergenceCount}</span>
+            <span
+              className={`metric-detail ${
+                divergenceCount > 0 ? 'is-accent' : 'is-green'
+              }`}
             >
               {illusionCount > 0
-                ? `${illusionCount} Illusion Alert${illusionCount === 1 ? '' : 's'}`
+                ? `${illusionCount} illusion alert${illusionCount === 1 ? '' : 's'}`
                 : divergenceCount > 0
                   ? 'Conscious gap logged'
-                  : 'Clean execution'}
-            </div>
+                  : 'Clean run'}
+            </span>
           </div>
 
-          <div className="stat-block">
-            <div className="stat-label">Time Elapsed</div>
-            <div className="stat-value">
-              {elapsedSeconds}
-              <span className="stat-unit">s</span>
-            </div>
-            <div className="stat-subtext">{avgSecPerGate}s avg / gate</div>
+          <div className="metric-block">
+            <span className="metric-label">Elapsed time</span>
+            <span className="metric-number">{elapsedSeconds}s</span>
+            <span className="metric-detail">{avgSecPerGate}s average per gate</span>
           </div>
 
-          <div className="stat-block">
-            <div className="stat-label">Confidence Mix</div>
-            <div className="stat-value">{certaintyTier}</div>
-            <div className="distribution-bar" aria-hidden="true">
+          <div className="metric-block">
+            <span className="metric-label">Confidence mix</span>
+            <span className="metric-number">{certaintyTier}</span>
+            <div className="mix-bar" aria-hidden="true">
               <div style={{ width: `${certainPct}%`, background: 'var(--ink-primary)' }} />
-              <div style={{ width: `${unsurePct}%`, background: 'var(--ghost-border)' }} />
-              <div style={{ width: `${guessPct}%`, background: '#d5d0c5' }} />
+              <div style={{ width: `${unsurePct}%`, background: 'var(--ink-muted)' }} />
+              <div style={{ width: `${guessPct}%`, background: '#d4cec2' }} />
             </div>
-            <div className="stat-subtext" style={{ marginTop: 8 }}>
-              {certainPct}% Certain &middot; {unsurePct}% Unsure &middot; {guessPct}% Guess
-            </div>
+            <span className="metric-detail">
+              {certainPct}% certain, {unsurePct}% unsure, {guessPct}% guess
+            </span>
           </div>
         </div>
 
-        <div className="summary-footer">
-          <div style={{ maxWidth: 460 }}>
-            <p
-              style={{
-                fontFamily: 'var(--font-serif)',
-                fontStyle: 'italic',
-                fontSize: 18,
-                marginBottom: 6,
-              }}
-            >
-              {diagnosisLead}
-            </p>
-            <p className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-              {diagnosisDetail}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <div className="folio-actions">
+          {pairedChallenge && activeChallenge.role === 'diagnostic' ? (
             <button
               type="button"
-              className="btn-outline"
-              onClick={() => openChallenge(activeChallenge.id, 'challenge')}
+              className="ts-button"
+              onClick={() => openChallenge(pairedChallenge.id, 'challenge')}
             >
-              &larr; Review Trace
+              Start transfer check
             </button>
-
-            {activeChallenge.perturbVariant && (
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => openChallenge(activeChallenge.id, 'perturb')}
-              >
-                What-If Perturbation
-              </button>
-            )}
-
-            {pairedChallenge && activeChallenge.role === 'diagnostic' ? (
-              <button
-                type="button"
-                className="btn-monograph"
-                style={{ fontSize: 14, padding: '10px 20px' }}
-                onClick={() => openChallenge(pairedChallenge.id, 'challenge')}
-              >
-                Start Part 2: Transfer Check &rarr;
-              </button>
-            ) : nextIncompleteChallenge ? (
-              <button
-                type="button"
-                className="btn-monograph"
-                style={{ fontSize: 14, padding: '10px 20px' }}
-                onClick={() => openChallenge(nextIncompleteChallenge.id, 'challenge')}
-              >
-                Next Module: {CONCEPT_TITLES[nextIncompleteChallenge.conceptId]} &rarr;
-              </button>
-            ) : null}
-
+          ) : nextIncompleteChallenge ? (
             <button
               type="button"
-              className="btn-ink"
+              className="ts-button"
+              onClick={() => openChallenge(nextIncompleteChallenge.id, 'challenge')}
+            >
+              Next: {CONCEPT_TITLES[nextIncompleteChallenge.conceptId]}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="ts-button"
               onClick={() => navigateTo('report')}
             >
-              Diagnostic Report
+              Open diagnostic report
             </button>
-          </div>
+          )}
+
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => openChallenge(activeChallenge.id, 'challenge')}
+          >
+            Review trace
+          </button>
+
+          {activeChallenge.perturbVariant && (
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => openChallenge(activeChallenge.id, 'perturb')}
+            >
+              Compare what-if
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => navigateTo('report')}
+          >
+            Diagnostic report
+          </button>
         </div>
       </div>
     </section>

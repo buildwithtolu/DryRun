@@ -41,7 +41,7 @@ export const eventLoopChallenges: Challenge[] = [
     role: 'diagnostic',
     pairId: 'pair-event-loop',
     title: 'Call Stack vs. Microtask vs. Macrotask Queue',
-    subtitle: 'Predict how JavaScript drains synchronous code, Promises, and 0ms timers.',
+    subtitle: 'Predict how synchronous code, Promises, and 0ms timers drain.',
     code: ASYNC_DIAG_CODE,
     expectedFinalConsole: ['A', 'D', 'C', 'B'],
     visiblePanels: ['stack', 'queues', 'console'],
@@ -71,7 +71,7 @@ export const eventLoopChallenges: Challenge[] = [
       {
         stepIndex: 2,
         line: 7,
-        annotation: 'Promise.resolve().then(...) enqueues callback into the high-priority Microtask Queue.',
+        annotation: 'Promise.resolve().then(...) enqueues callback into the Microtask Queue.',
         callStack: [{ id: 'script', name: 'script', status: 'active', origin: 'call-stack', locals: {} }],
         heap: [],
         closureEnvs: [],

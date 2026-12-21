@@ -6,16 +6,16 @@ import {
   type MisconceptionRepairStatus,
 } from '@dryrun/engine';
 import { useSessionStore } from '../../store/useSessionStore';
-import { CONCEPT_TITLES, MODULE_NUMBERS } from '../common/moduleLabels';
+import { CONCEPT_TITLES } from '../common/moduleLabels';
 
-const STATUS_LABEL: Record<MisconceptionRepairStatus, { text: string; color: string }> = {
-  'still-active': { text: 'Still Active', color: 'var(--accent-vermilion)' },
-  'repaired-on-transfer': { text: 'Repaired on Transfer', color: 'var(--accent-green)' },
-  'awaiting-transfer': { text: 'Awaiting Transfer', color: 'var(--ink-muted)' },
+const STATUS_LABEL: Record<MisconceptionRepairStatus, { text: string; tone: string }> = {
+  'still-active': { text: 'Still active', tone: 'is-accent' },
+  'repaired-on-transfer': { text: 'Repaired on transfer', tone: 'is-green' },
+  'awaiting-transfer': { text: 'Awaiting transfer', tone: '' },
 };
 
 const BIAS_LABEL = {
-  'well-calibrated': 'Well-Calibrated',
+  'well-calibrated': 'Well-calibrated',
   overconfident: 'Overconfident',
   underconfident: 'Underconfident',
 } as const;
@@ -109,60 +109,63 @@ export function DiagnosticReportView() {
           window.setTimeout(() => setCopiedNotice(false), 2000);
         }
       } catch {
-        // Clipboard fallback ignored safely
+        // Clipboard unavailable
       }
     }
   };
 
   return (
-    <section id="view-report" aria-label="Diagnostic Report">
-      <div className="report-top-row">
+    <section id="view-report" className="report-shell" aria-label="Diagnostic report">
+      <div className="report-header">
         <div>
-          <span className="label-tiny">Mental-Model Telemetry</span>
-          <h1 className="italic-header" style={{ fontSize: 32, marginTop: 2 }}>
-            Diagnostic Report
-          </h1>
+          <h1 className="ts-title report-title">Diagnostic report</h1>
+          <p className="report-subtitle">
+            All scores reflect first-attempt predictions so retries never inflate mastery.
+          </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-          {!isSamplePreview ? (
-            <button type="button" className="btn-outline" onClick={openSampleReport}>
-              Preview Sample Report
-            </button>
-          ) : (
-            <button type="button" className="btn-ink" onClick={exitSampleReport}>
-              Switch to My Live Session ({report.totalFirstAttempts}/18)
+        <div className="report-controls">
+          {!isSamplePreview && activeReport.totalFirstAttempts > 0 && (
+            <button type="button" className="secondary-btn" onClick={openSampleReport}>
+              Sample report
             </button>
           )}
-          <button type="button" className="btn-outline" onClick={handleExportMarkdown}>
-            {copiedNotice ? 'Copied Summary!' : 'Copy Report'}
-          </button>
+          {isSamplePreview && (
+            <button type="button" className="secondary-btn is-strong" onClick={exitSampleReport}>
+              Live session ({report.totalFirstAttempts}/18)
+            </button>
+          )}
+          {activeReport.totalFirstAttempts > 0 && (
+            <button type="button" className="secondary-btn" onClick={handleExportMarkdown}>
+              {copiedNotice ? 'Copied summary' : 'Copy summary'}
+            </button>
+          )}
 
           {!isSamplePreview && hasAnySessionProgress && (
             !showResetConfirm ? (
               <button
                 type="button"
-                className="cta-link is-muted"
+                className="text-action-btn"
                 onClick={() => setShowResetConfirm(true)}
               >
-                Reset Session
+                Reset progress
               </button>
             ) : (
-              <div className="reset-confirm-group" role="group" aria-label="Confirm session reset">
+              <div className="reset-group" role="group" aria-label="Confirm reset">
                 <button
                   type="button"
-                  className="btn-outline is-danger"
+                  className="secondary-btn is-danger"
                   onClick={() => {
                     setShowResetConfirm(false);
                     resetAllSession();
                     navigateTo('entry');
                   }}
                 >
-                  Clear All Progress
+                  Clear all progress
                 </button>
                 <button
                   type="button"
-                  className="cta-link is-muted"
+                  className="text-action-btn"
                   onClick={() => setShowResetConfirm(false)}
                 >
                   Cancel
@@ -174,105 +177,101 @@ export function DiagnosticReportView() {
       </div>
 
       {isSamplePreview && (
-        <div className="sample-banner" role="status">
-          <div>
-            <strong className="label-tiny">Sample Session Preview</strong>
-            <span style={{ marginLeft: 10, fontSize: 13, color: 'var(--ink-primary)' }}>
-              Demonstrating telemetry across all 4 modules without altering your live progress.
-            </span>
-          </div>
-          <button type="button" className="cta-link" onClick={exitSampleReport}>
-            Back to Live Telemetry &rarr;
+        <div className="sample-notice" role="status">
+          <span>
+            <strong>Sample preview.</strong> Example session across all four modules. Your live
+            progress is untouched.
+          </span>
+          <button type="button" className="text-action-btn" onClick={exitSampleReport}>
+            Back to live report
           </button>
         </div>
       )}
 
       {activeReport.totalFirstAttempts === 0 ? (
-        <div
-          style={{
-            border: 'var(--hairline-ink)',
-            background: 'var(--surface-white)',
-            padding: 28,
-            marginBottom: 28,
-          }}
-        >
-          <h2 className="italic-header" style={{ fontSize: 20, marginBottom: 8 }}>
-            No Gates Committed Yet
-          </h2>
-          <p style={{ color: 'var(--ink-secondary)', maxWidth: '62ch', marginBottom: 18 }}>
-            Complete at least one Prediction Gate in any module to measure your Execution Accuracy,
-            Illusion of Competence count, and Confidence Calibration quadrant.
+        <div className="folio-sheet empty-report">
+          <h2 className="ts-title section-heading">No predictions recorded yet</h2>
+          <p className="folio-lead">
+            Commit at least one checkpoint in any module to measure accuracy, illusion of
+            competence events, and confidence calibration.
           </p>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <div className="folio-actions">
             <button
               type="button"
-              className="btn-monograph"
+              className="ts-button"
               onClick={() => navigateTo('entry')}
             >
-              Choose a Module
+              Browse modules
             </button>
-            <button type="button" className="btn-outline" onClick={openSampleReport}>
-              Load Sample Session Preview
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={openSampleReport}
+            >
+              Preview sample report
             </button>
           </div>
         </div>
       ) : (
         <>
-          {/* 3 Clearly Separated Headline Metric Cards */}
-          <div className="metrics-row">
-            <div className="metric-card">
-              <span className="label-tiny">Execution Accuracy</span>
-              <div className="metric-value">{activeReport.accuracy.overallPct}%</div>
-              <span className="label-muted">
-                Part 1: {diagStr} / Part 2: {transStr}
+          <div className="report-metrics-grid">
+            <div className="report-metric-card">
+              <span className="metric-label">First-try accuracy</span>
+              <span className="metric-number">{activeReport.accuracy.overallPct}%</span>
+              <span className="metric-detail">
+                Diagnostic {diagStr}, transfer {transStr}
                 {activeReport.accuracy.transferGainPct !== null
-                  ? ` (${activeReport.accuracy.transferGainPct >= 0 ? '+' : ''}${activeReport.accuracy.transferGainPct}% gain)`
+                  ? ` (${activeReport.accuracy.transferGainPct >= 0 ? '+' : ''}${activeReport.accuracy.transferGainPct}%)`
                   : ''}
               </span>
               {latestPracticePct !== null && (
-                <span className="label-tiny" style={{ color: 'var(--accent-green)', marginTop: 2 }}>
-                  Latest Practice Accuracy (with retries): {latestPracticePct}%
+                <span className="metric-detail is-green">
+                  Latest practice accuracy with retries: {latestPracticePct}%
                 </span>
               )}
             </div>
 
-            <div className="metric-card">
-              <span className="label-tiny">Illusion of Competence</span>
-              <div className="metric-value">
+            <div className="report-metric-card">
+              <span className="metric-label">Illusion of competence</span>
+              <span className="metric-number">
                 {activeReport.illusionOfCompetence.count}{' '}
-                <span style={{ fontSize: 14, fontFamily: 'var(--font-sans)' }}>
-                  event{activeReport.illusionOfCompetence.count === 1 ? '' : 's'}
+                <span className="metric-unit">
+                  {activeReport.illusionOfCompetence.count === 1 ? 'event' : 'events'}
                 </span>
-              </div>
-              <span className="label-muted">
-                Certain + Wrong Rate: {activeReport.illusionOfCompetence.ratePct}%
+              </span>
+              <span className="metric-detail">
+                Certain and wrong rate: {activeReport.illusionOfCompetence.ratePct}%
               </span>
             </div>
 
-            <div className="metric-card">
-              <span className="label-tiny">Confidence Calibration</span>
-              <div className="metric-value">{activeReport.calibration.score} / 100</div>
-              <span className="label-tiny" style={{ color: 'var(--accent-vermilion)' }}>
-                {BIAS_LABEL[activeReport.calibration.bias]}
+            <div className="report-metric-card">
+              <span className="metric-label">Confidence calibration</span>
+              <span className="metric-number">
+                {activeReport.calibration.score}
+                <span className="metric-unit"> / 100</span>
               </span>
-              <p style={{ fontSize: 12, color: 'var(--ink-secondary)', marginTop: 2 }}>
-                {activeReport.calibration.interpretation}
-              </p>
+              <span className="metric-detail is-accent">
+                {activeReport.calibration.bias === 'overconfident' &&
+                activeReport.illusionOfCompetence.count === 0 &&
+                activeReport.accuracy.overallPct < 50
+                  ? 'Confidence above accuracy'
+                  : BIAS_LABEL[activeReport.calibration.bias]}
+              </span>
+              <p className="metric-explain">{activeReport.calibration.interpretation}</p>
             </div>
           </div>
 
-          {/* Per-Module Progress Breakdown */}
-          <div className="module-progress-section">
-            <span className="label-tiny">Module Breakdown: Diagnostic vs. Transfer Check</span>
-            <div className="table-scroll-wrap">
-              <table className="misconception-table module-progress-table">
+          <div className="report-sheet">
+            <h2 className="section-heading">Module breakdown</h2>
+            <div className="table-scroll">
+              <table className="data-table is-responsive module-breakdown-table">
                 <thead>
                   <tr>
                     <th>Module</th>
-                    <th>Part 1: Diagnostic</th>
-                    <th>Part 2: Transfer</th>
-                    <th>Transfer Gain</th>
-                    <th>Action</th>
+                    <th>Diagnostic</th>
+                    <th>Transfer check</th>
+                    <th>Gain</th>
+                    <th className="col-action">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -280,6 +279,8 @@ export function DiagnosticReportView() {
                     const summary = activeReport.byConcept[mod.conceptId];
                     const diagDone = runnerStates[mod.diagnosticId]?.phase === 'completed';
                     const transDone = runnerStates[mod.transferId]?.phase === 'completed';
+                    const hasPartialAnswers =
+                      summary.diagnosticAnswered > 0 || summary.transferAnswered > 0;
 
                     const diagCell =
                       summary.diagnosticAnswered > 0
@@ -299,43 +300,40 @@ export function DiagnosticReportView() {
                         ? mod.transferId
                         : mod.diagnosticId;
                     const actionText = isSamplePreview
-                      ? 'Try Live →'
+                      ? 'Try live'
                       : diagDone && transDone
-                        ? 'Review →'
+                        ? 'Review'
                         : diagDone
-                          ? 'Start Transfer →'
-                          : 'Start →';
+                          ? 'Start transfer'
+                          : hasPartialAnswers
+                            ? 'Resume'
+                            : 'Start';
 
                     return (
                       <tr key={mod.conceptId}>
-                        <td>
-                          <div style={{ fontWeight: 600 }}>
-                            {MODULE_NUMBERS[mod.conceptId]} &middot; {CONCEPT_TITLES[mod.conceptId]}
-                          </div>
+                        <td className="cell-strong cell-primary" data-label="Module">
+                          {CONCEPT_TITLES[mod.conceptId]}
                         </td>
-                        <td className="mono" style={{ fontSize: 12 }}>
+                        <td className="mono cell-metric" data-label="Diagnostic">
                           {diagCell}
                         </td>
-                        <td className="mono" style={{ fontSize: 12 }}>
+                        <td className="mono cell-metric" data-label="Transfer">
                           {transCell}
                         </td>
                         <td
-                          className="mono"
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 700,
-                            color:
-                              summary.transferGainPct !== null && summary.transferGainPct >= 0
-                                ? 'var(--accent-green)'
-                                : 'var(--ink-muted)',
-                          }}
+                          data-label="Gain"
+                          className={`mono cell-metric ${
+                            summary.transferGainPct !== null && summary.transferGainPct >= 0
+                              ? 'is-green-text'
+                              : ''
+                          }`}
                         >
                           {gainCell}
                         </td>
-                        <td>
+                        <td className="col-action cell-action">
                           <button
                             type="button"
-                            className="cta-link"
+                            className="table-action-btn"
                             onClick={() => openChallenge(targetId, 'challenge')}
                           >
                             {actionText}
@@ -349,160 +347,136 @@ export function DiagnosticReportView() {
             </div>
           </div>
 
-          {/* 2-Column Body: 2x2 Quadrant + Misconception Table */}
-          <div className="report-split">
-            <div>
-              <span className="label-tiny">Confidence vs Accuracy Quadrant</span>
+          <div className="report-lower-grid">
+            <div className="report-sheet">
+              <h2 className="section-heading">Confidence and accuracy</h2>
               <div className="quadrant-grid">
                 <div className="quadrant-cell">
-                  <span className="label-muted">Fragile / Lucky Guess</span>
-                  <div className="quadrant-count">{activeReport.quadrants['fragile-guess']}</div>
-                  <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                    Right + Low Confidence
-                  </span>
+                  <span className="quadrant-title">Lucky guess</span>
+                  <span className="quadrant-count">{activeReport.quadrants['fragile-guess']}</span>
+                  <span className="quadrant-sub">Right, low confidence</span>
                 </div>
 
                 <div className="quadrant-cell is-mastery">
-                  <span className="label-tiny" style={{ color: 'var(--accent-green)' }}>
-                    Verified Mastery
-                  </span>
-                  <div className="quadrant-count" style={{ color: 'var(--accent-green)' }}>
+                  <span className="quadrant-title is-green">Verified mastery</span>
+                  <span className="quadrant-count is-green">
                     {activeReport.quadrants['verified-mastery']}
-                  </div>
-                  <span className="mono" style={{ fontSize: 11, color: 'var(--accent-green)' }}>
-                    Right + Certain
                   </span>
+                  <span className="quadrant-sub is-green">Right, certain</span>
                 </div>
 
                 <div className="quadrant-cell">
-                  <span className="label-muted">Conscious Gap</span>
-                  <div className="quadrant-count">{activeReport.quadrants['conscious-gap']}</div>
-                  <span className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                    Wrong + Low Confidence
-                  </span>
+                  <span className="quadrant-title">Conscious gap</span>
+                  <span className="quadrant-count">{activeReport.quadrants['conscious-gap']}</span>
+                  <span className="quadrant-sub">Wrong, low confidence</span>
                 </div>
 
                 <div className="quadrant-cell is-illusion">
-                  <span className="label-tiny">Illusion of Competence</span>
-                  <div className="quadrant-count" style={{ color: 'var(--accent-vermilion)' }}>
+                  <span className="quadrant-title is-accent">Illusion of competence</span>
+                  <span className="quadrant-count is-accent">
                     {activeReport.quadrants['illusion-of-competence']}
-                  </div>
-                  <span className="mono" style={{ fontSize: 11, color: 'var(--accent-vermilion)' }}>
-                    Wrong + Certain
                   </span>
+                  <span className="quadrant-sub is-accent">Wrong, certain</span>
                 </div>
               </div>
             </div>
 
-            <div>
-              <span className="label-tiny">Misconception Diagnostic</span>
+            <div className="report-sheet">
+              <h2 className="section-heading">Misconceptions</h2>
               {activeReport.misconceptions.length === 0 ? (
-                <div
-                  style={{
-                    marginTop: 14,
-                    border: 'var(--hairline-ink)',
-                    background: 'var(--surface-white)',
-                    padding: 20,
-                  }}
-                >
-                  <strong style={{ color: 'var(--accent-green)' }}>
-                    Zero misconceptions triggered so far.
-                  </strong>
-                  <p style={{ fontSize: 13, color: 'var(--ink-secondary)', marginTop: 4 }}>
-                    Every committed first-attempt prediction matched actual machine execution.
-                  </p>
-                </div>
+                <p className="clean-report-note">
+                  No misconceptions triggered yet. Every first-attempt prediction matched actual
+                  runtime execution.
+                </p>
               ) : (
-                <table className="misconception-table">
-                  <thead>
-                    <tr>
-                      <th>Identified Misconception</th>
-                      <th>Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activeReport.misconceptions.map((item) => {
-                      const st = STATUS_LABEL[item.status];
-                      const targetChallengeId =
-                        item.triggeredInChallengeIds[item.triggeredInChallengeIds.length - 1] ??
-                        'rec-diag';
-                      const targetCh = curriculum.find((c) => c.id === targetChallengeId);
-                      const pairedTransfer = targetCh ? getPairedChallenge(targetCh) : undefined;
-                      const clearedOnRetry =
-                        !isSamplePreview &&
-                        item.status === 'still-active' &&
-                        isChallengeClearedLatest(targetChallengeId);
+                <div className="table-scroll">
+                  <table className="data-table is-responsive misconceptions-table">
+                    <thead>
+                      <tr>
+                        <th>Concept</th>
+                        <th>Status</th>
+                        <th className="col-action">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeReport.misconceptions.map((item) => {
+                        const st = STATUS_LABEL[item.status];
+                        const targetChallengeId =
+                          item.triggeredInChallengeIds[item.triggeredInChallengeIds.length - 1] ??
+                          'rec-diag';
+                        const targetCh = curriculum.find((c) => c.id === targetChallengeId);
+                        const pairedTransfer = targetCh ? getPairedChallenge(targetCh) : undefined;
+                        const clearedOnRetry =
+                          !isSamplePreview &&
+                          item.status === 'still-active' &&
+                          isChallengeClearedLatest(targetChallengeId);
 
-                      return (
-                        <tr key={item.misconceptionId}>
-                          <td>
-                            <div style={{ fontWeight: 600 }}>{item.meta.shortTag}</div>
-                            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                              {item.meta.title}
-                            </div>
-                          </td>
-                          <td className="mono" style={{ fontSize: 11, color: st.color, fontWeight: 700 }}>
-                            <div>{st.text}</div>
-                            {clearedOnRetry && (
-                              <div style={{ fontSize: 10, color: 'var(--accent-green)', marginTop: 2 }}>
-                                Cleared on practice retry
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            {isSamplePreview ? (
-                              <button
-                                type="button"
-                                className="cta-link"
-                                onClick={() => openChallenge(targetChallengeId, 'challenge')}
-                              >
-                                Try Module &rarr;
-                              </button>
-                            ) : item.status === 'awaiting-transfer' && pairedTransfer ? (
-                              <button
-                                type="button"
-                                className="cta-link"
-                                onClick={() => openChallenge(pairedTransfer.id, 'challenge')}
-                              >
-                                Run Transfer &rarr;
-                              </button>
-                            ) : item.status === 'repaired-on-transfer' ? (
-                              <button
-                                type="button"
-                                className="cta-link"
-                                onClick={() => openChallenge(targetChallengeId, 'challenge')}
-                              >
-                                View Trace
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="cta-link"
-                                onClick={() => retestChallenge(targetChallengeId)}
-                              >
-                                Re-test
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                        return (
+                          <tr key={item.misconceptionId}>
+                            <td className="cell-concept">
+                              <div className="cell-strong">{item.meta.shortTag}</div>
+                              <div className="cell-sub">{item.meta.title}</div>
+                            </td>
+                            <td className="cell-status">
+                              <div className={`status-text ${st.tone}`}>{st.text}</div>
+                              {clearedOnRetry && (
+                                <div className="retry-badge-text">Cleared on retry</div>
+                              )}
+                            </td>
+                            <td className="col-action cell-action">
+                              {isSamplePreview ? (
+                                <button
+                                  type="button"
+                                  className="table-action-btn"
+                                  onClick={() => openChallenge(targetChallengeId, 'challenge')}
+                                >
+                                  Try live
+                                </button>
+                              ) : item.status === 'awaiting-transfer' && pairedTransfer ? (
+                                <button
+                                  type="button"
+                                  className="table-action-btn"
+                                  onClick={() => openChallenge(pairedTransfer.id, 'challenge')}
+                                >
+                                  Run transfer
+                                </button>
+                              ) : item.status === 'repaired-on-transfer' ? (
+                                <button
+                                  type="button"
+                                  className="table-action-btn"
+                                  onClick={() => openChallenge(targetChallengeId, 'challenge')}
+                                >
+                                  View trace
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="table-action-btn"
+                                  onClick={() => retestChallenge(targetChallengeId)}
+                                >
+                                  Re-test
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
         </>
       )}
 
-      <div style={{ marginTop: 32 }}>
+      <div className="report-footer">
         <button
           type="button"
-          className="btn-monograph"
+          className="secondary-btn"
           onClick={() => navigateTo('entry')}
         >
-          Return to Modules
+          Back to modules
         </button>
       </div>
     </section>

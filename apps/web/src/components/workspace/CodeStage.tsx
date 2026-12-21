@@ -50,7 +50,6 @@ export function CodeStage({
     setSelectedConfidence(null);
   }, [activeChallenge.id, activeCheckpoint?.id, runnerState.mode]);
 
-  // Keyboard shortcuts (1-4 option select, G/U/C confidence, Enter commit) when awaiting prediction
   useEffect(() => {
     if (runnerState.phase !== 'awaiting-prediction' || !activeCheckpoint) {
       return;
@@ -143,18 +142,6 @@ export function CodeStage({
     : undefined;
 
   const pairedChallenge = getPairedChallenge(activeChallenge);
-  const diagChallenge =
-    activeChallenge.role === 'diagnostic' ? activeChallenge : pairedChallenge;
-  const transferChallenge =
-    activeChallenge.role === 'transfer-probe' ? activeChallenge : pairedChallenge;
-
-  const diagDone = Boolean(
-    diagChallenge && runnerStates[diagChallenge.id]?.phase === 'completed'
-  );
-  const transDone = Boolean(
-    transferChallenge && runnerStates[transferChallenge.id]?.phase === 'completed'
-  );
-
   const nextIncompleteChallenge = curriculum.find(
     (ch) => ch.id !== activeChallenge.id && runnerStates[ch.id]?.phase !== 'completed'
   );
@@ -171,97 +158,55 @@ export function CodeStage({
     (runnerState.viewingStepIndex > 0 || Object.keys(runnerState.resolutions).length > 0);
 
   const sourceFile = SOURCE_FILE_BY_CONCEPT[activeChallenge.conceptId] ?? 'snippet.js';
-  const roleLabel = isPerturb
-    ? `What-If Perturbation · ${activeChallenge.perturbVariant!.label}`
-    : activeChallenge.role === 'transfer-probe'
-      ? 'Part 2: Transfer Check'
-      : 'Part 1: Diagnostic';
-
   const commitButtonLabel = !selectedOptionId
-    ? 'Select an Answer Above'
+    ? 'Select an answer'
     : !selectedConfidence
-      ? 'Select Confidence Level Above'
-      : 'Commit Prediction';
+      ? 'Select confidence'
+      : 'Commit prediction';
 
   return (
-    <div className="panel-left">
-      <div className="code-container">
-        <div className="stage-switcher" role="tablist" aria-label="Module Stages">
-          {diagChallenge && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isPerturb && activeChallenge.role === 'diagnostic'}
-              className={`stage-tab ${
-                !isPerturb && activeChallenge.role === 'diagnostic' ? 'is-active' : ''
-              }`}
-              onClick={() => openChallenge(diagChallenge.id, 'challenge')}
-            >
-              1. Diagnostic {diagDone ? '✓' : ''}
-            </button>
-          )}
-          {transferChallenge && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!isPerturb && activeChallenge.role === 'transfer-probe'}
-              className={`stage-tab ${
-                !isPerturb && activeChallenge.role === 'transfer-probe' ? 'is-active' : ''
-              }`}
-              onClick={() => openChallenge(transferChallenge.id, 'challenge')}
-            >
-              2. Transfer Check {transDone ? '✓' : ''}
-            </button>
-          )}
-          {diagChallenge?.perturbVariant && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isPerturb}
-              disabled={!diagDone}
-              title={
-                diagDone
-                  ? `Compare: ${diagChallenge.perturbVariant.label}`
-                  : 'Complete Part 1: Diagnostic first to unlock What-If Perturb'
-              }
-              className={`stage-tab ${isPerturb ? 'is-active' : ''}`}
-              onClick={() => openChallenge(diagChallenge.id, 'perturb')}
-            >
-              What-If Perturb
-            </button>
-          )}
-        </div>
-
-        <div className="code-top-bar">
-          <div>
-            <div className="label-tiny">
-              JavaScript (V8) &middot; {sourceFile} &middot; <InlineCodeText text={roleLabel} />
-            </div>
-            <h1 className="code-title">
+    <div className="proof-work">
+      <div className="code-sheet">
+        <div className="code-head">
+          <div className="code-head-copy">
+            <h1 className="ts-title code-title">
               <InlineCodeText text={activeChallenge.title} />
             </h1>
             <p className="code-subtitle">
-              <InlineCodeText text={activeChallenge.subtitle} />
+              <InlineCodeText text={isPerturb ? activeChallenge.perturbVariant!.label : activeChallenge.subtitle} />
             </p>
           </div>
-          {canRestart && (
-            <button
-              type="button"
-              className="cta-link is-muted"
-              onClick={resetCurrentChallenge}
-            >
-              Restart
-            </button>
-          )}
+          <div className="code-head-meta">
+            <span className="code-filename">{sourceFile}</span>
+            {canRestart && (
+              <button
+                type="button"
+                className="text-action-btn"
+                onClick={resetCurrentChallenge}
+              >
+                Restart
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="code-snippet" role="region" aria-label="Source Code">
+        <div className="code-surface" role="region" aria-label={`Source code: ${sourceFile}`}>
+          <div className="code-lines">
           {codeLines.map((lineText, idx) => {
             const lineNum = idx + 1;
             const isCurrentLine = currentSnapshot.line === lineNum;
             const pin = checkpointByLine.get(lineNum);
             const isGateLockedHere =
               isCurrentLine && runnerState.phase === 'awaiting-prediction';
+            const pinLabel = pin
+              ? pin.status === 'active'
+                ? 'Active checkpoint'
+                : pin.status === 'passed'
+                  ? 'Prediction matched'
+                  : pin.status === 'missed'
+                    ? 'Prediction diverged'
+                    : 'Checkpoint'
+              : undefined;
 
             return (
               <div
@@ -272,95 +217,80 @@ export function CodeStage({
               >
                 <span className="line-num">{lineNum}</span>
                 <span className="line-code">{highlightLine(lineText)}</span>
-                <span>
+                <span className="line-pin-slot">
                   {pin && (
                     <span
-                      className={`gate-pin ${
-                        pin.status === 'active'
-                          ? 'is-active'
-                          : pin.status === 'passed'
-                            ? 'is-passed'
-                            : pin.status === 'missed'
-                              ? 'is-missed'
-                              : ''
-                      }`}
-                    >
-                      {pin.status === 'active'
-                        ? 'Gate Locked'
-                        : pin.status === 'passed'
-                          ? 'Verified'
-                          : pin.status === 'missed'
-                            ? 'Diverged'
-                            : 'Gate'}
-                    </span>
+                      className={`line-pin-dot is-${pin.status}`}
+                      title={pinLabel}
+                      aria-label={pinLabel}
+                    />
                   )}
                 </span>
               </div>
             );
           })}
+          </div>
         </div>
 
         {lastResolution && lastResolution.isCorrect && isAtHistoryTip && (
-          <div className="confirm-strip" role="status">
-            <strong>Mental model matched machine state.</strong>
+          <div className="feedback-strip is-match" role="status">
+            <strong>Matched runtime state.</strong>
             {lastResolution.luckyGuessNote && (
-              <span style={{ color: 'var(--ink-secondary)' }}>
-                Rule note (marked as Guess): <InlineCodeText text={lastResolution.luckyGuessNote} />
+              <span className="feedback-subnote">
+                {' '}Note on guess: <InlineCodeText text={lastResolution.luckyGuessNote} />
               </span>
             )}
           </div>
         )}
 
         {runnerState.phase === 'stepping' && (
-          <div className="gate-overlay" role="status" aria-label="Execution Status">
-            <div className="gate-header-row">
-              <span className="label-tiny">
-                {isPerturb ? 'What-If Perturbation Trace' : 'Stepping to Next Checkpoint'}
+          <div className="decision-band" role="status" aria-label="Execution status">
+            <div className="decision-head">
+              <span className="decision-title">
+                {isPerturb ? 'What-if comparison' : 'Running to next checkpoint'}
               </span>
-              <span className="label-muted">
-                Line {currentSnapshot.line} &middot; Step {currentSnapshot.stepIndex + 1}/{totalSteps}
+              <span className="decision-hint">
+                Line {currentSnapshot.line}, step {currentSnapshot.stepIndex + 1} of {totalSteps}
               </span>
             </div>
-            <p className="stepping-note">
+            <p className="decision-copy">
               {isPerturb
-                ? 'Step through the modified code to compare how the change alters runtime state.'
-                : 'Watch the runtime panels on the right update until execution locks at the next inflection point.'}
+                ? 'Compare how the modified line changes the runtime panels on the right.'
+                : 'Watch the runtime panels update until execution pauses at the next trap.'}
             </p>
-            <div className="stepping-actions">
+            <div className="inline-actions">
               <button
                 type="button"
-                className="btn-outline"
+                className="secondary-btn"
                 onClick={toggleAutoPlay}
               >
-                {isAutoPlaying ? 'Pause Auto-Step' : 'Resume Auto-Step'}
+                {isAutoPlaying ? 'Pause' : 'Resume'}
               </button>
               <button
                 type="button"
-                className="btn-ink"
+                className="secondary-btn is-strong"
                 onClick={step}
               >
-                Next Step &rarr;
+                Next step
               </button>
             </div>
           </div>
         )}
 
         {runnerState.phase === 'awaiting-prediction' && activeCheckpoint && (
-          <div className="gate-overlay" role="region" aria-label="Prediction Gate">
-            <div className="gate-header-row">
-              <h2 className="italic-header" style={{ fontSize: 14 }}>
-                Prediction Gate
-              </h2>
-              <span className="label-muted">
-                Keys 1&ndash;{activeCheckpoint.options.length} &middot; G/U/C &middot; Enter
+          <div className="decision-band is-locked" role="region" aria-label="Prediction gate">
+            <div className="decision-head">
+              <h2 className="decision-title">Your prediction</h2>
+              <span className="decision-hint">
+                Keys 1 to {activeCheckpoint.options.length}, G / U / C, Enter
               </span>
             </div>
 
-            <p className="gate-prompt">
+            <p className="decision-prompt">
               <InlineCodeText text={activeCheckpoint.prompt} />
             </p>
 
-            <div className="prediction-choices" role="radiogroup" aria-label="Prediction options">
+            <div className="option-list" role="radiogroup" aria-label="Prediction options">
               {activeCheckpoint.options.map((opt, idx) => {
                 const isSelected = selectedOptionId === opt.id;
                 return (
@@ -369,37 +299,37 @@ export function CodeStage({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    className={`choice-btn ${isSelected ? 'is-selected' : ''}`}
+                    className={`option-row ${isSelected ? 'is-selected' : ''}`}
                     onClick={() => setSelectedOptionId(opt.id)}
                   >
-                    <span className="choice-key">{idx + 1}</span>
-                    <span>{opt.label}</span>
+                    <span className={`option-radio ${isSelected ? 'is-checked' : ''}`} aria-hidden="true" />
+                    <span className="option-text">{opt.label}</span>
+                    <span className="option-key" aria-hidden="true">{idx + 1}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="label-tiny" style={{ marginBottom: 5 }}>
-              How sure are you? (Keys G &middot; U &middot; C)
-            </div>
-            <div className="confidence-row" role="group" aria-label="Confidence level">
-              {CONFIDENCE_OPTIONS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`conf-btn ${selectedConfidence === c.id ? 'is-selected' : ''}`}
-                  onClick={() => setSelectedConfidence(c.id)}
-                  aria-pressed={selectedConfidence === c.id}
-                >
-                  {c.label}
-                </button>
-              ))}
+            <div className="confidence-group">
+              <span className="confidence-label">How sure are you?</span>
+              <div className="confidence-segment" role="group" aria-label="Confidence level">
+                {CONFIDENCE_OPTIONS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`conf-choice ${selectedConfidence === c.id ? 'is-selected' : ''}`}
+                    onClick={() => setSelectedConfidence(c.id)}
+                    aria-pressed={selectedConfidence === c.id}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button
               type="button"
-              className="btn-monograph"
-              style={{ width: '100%', fontSize: 14 }}
+              className="ts-button commit-btn"
               disabled={!selectedOptionId || !selectedConfidence}
               onClick={() => {
                 if (selectedOptionId && selectedConfidence) {
@@ -413,110 +343,92 @@ export function CodeStage({
         )}
 
         {runnerState.phase === 'awaiting-why-check' && (
-          <div className="gate-overlay" role="region" aria-label="Divergence Locked">
-            <div className="label-tiny" style={{ marginBottom: 6 }}>
-              Execution Paused: Reflection Required
-            </div>
-            <p style={{ fontSize: 13, color: 'var(--ink-secondary)', marginBottom: 10 }}>
-              Inspect the runtime panels on the right, then return to answer why the output
-              diverged and unlock the next step.
+          <div className="decision-band is-diverged" role="region" aria-label="Reflection required">
+            <h2 className="decision-title">Execution paused for reflection</h2>
+            <p className="decision-copy">
+              Inspect the runtime panels beside the code, then reopen the comparison to explain why
+              it diverged and unlock the next step.
             </p>
             <button
               type="button"
-              className="btn-monograph"
-              style={{ width: '100%', fontSize: 14 }}
+              className="ts-button commit-btn"
               onClick={onOpenDivergenceModal}
             >
-              Return to Divergence Comparison
+              Open comparison
             </button>
           </div>
         )}
 
         {runnerState.phase === 'completed' && (
-          <div className="lab-complete-box" role="region" aria-label="Run Complete Actions">
+          <div className="decision-band is-complete" role="region" aria-label="Stage complete">
             {isPerturb ? (
               <>
-                <div className="label-tiny">What-If Takeaway</div>
-                <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
+                <h2 className="decision-title">What-if takeaway</h2>
+                <p className="decision-copy">
                   <InlineCodeText text={activeChallenge.perturbVariant!.takeaway} />
                 </p>
-                <div className="lab-complete-actions">
+                <div className="inline-actions">
                   <button
                     type="button"
-                    className="btn-ink"
+                    className="ts-button"
                     onClick={() => setMode('challenge')}
                   >
-                    Return to Challenge
+                    Back to diagnostic
                   </button>
                   <button
                     type="button"
-                    className="btn-outline"
+                    className="secondary-btn"
                     onClick={() => navigateTo('summary')}
                   >
-                    View Run Summary &rarr;
+                    Run summary
                   </button>
                 </div>
               </>
             ) : (
               <>
-                <div className="label-tiny" style={{ color: 'var(--accent-green)' }}>
-                  Trace Complete &middot; All Gates Committed
-                </div>
-                <div className="lab-complete-actions">
+                <h2 className="decision-title is-green">All checkpoints completed</h2>
+                <div className="inline-actions">
                   {pairedChallenge && activeChallenge.role === 'diagnostic' ? (
                     <button
                       type="button"
-                      className="btn-monograph"
-                      style={{ fontSize: 14, padding: '8px 18px', minHeight: 38 }}
+                      className="ts-button"
                       onClick={() => openChallenge(pairedChallenge.id, 'challenge')}
                     >
-                      Start Part 2: Transfer Check &rarr;
+                      Start transfer check
                     </button>
                   ) : nextIncompleteChallenge ? (
                     <button
                       type="button"
-                      className="btn-monograph"
-                      style={{ fontSize: 14, padding: '8px 18px', minHeight: 38 }}
+                      className="ts-button"
                       onClick={() => openChallenge(nextIncompleteChallenge.id, 'challenge')}
                     >
-                      Next Module: {CONCEPT_TITLES[nextIncompleteChallenge.conceptId]} &rarr;
+                      Next: {CONCEPT_TITLES[nextIncompleteChallenge.conceptId]}
                     </button>
                   ) : (
                     <button
                       type="button"
-                      className="btn-monograph"
-                      style={{ fontSize: 14, padding: '8px 18px', minHeight: 38 }}
+                      className="ts-button"
                       onClick={() => navigateTo('report')}
                     >
-                      View Diagnostic Report &rarr;
+                      Open report
                     </button>
                   )}
 
                   <button
                     type="button"
-                    className="btn-ink"
+                    className="secondary-btn"
                     onClick={() => navigateTo('summary')}
                   >
-                    View Run Summary
+                    Run summary
                   </button>
 
                   {activeChallenge.perturbVariant && (
                     <button
                       type="button"
-                      className="btn-outline"
+                      className="secondary-btn"
                       onClick={() => setMode('perturb')}
                     >
-                      Perturb &amp; Compare
-                    </button>
-                  )}
-
-                  {activeChallenge.role === 'transfer-probe' && (
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => navigateTo('entry')}
-                    >
-                      All Modules
+                      Compare what-if
                     </button>
                   )}
                 </div>
@@ -526,28 +438,28 @@ export function CodeStage({
         )}
       </div>
 
-      <div className="narration-foot">
-        <span className="narration-text">
-          <strong className="label-tiny">
-            Step {currentSnapshot.stepIndex + 1}/{totalSteps}:
-          </strong>{' '}
+      <div className="step-footer">
+        <p className="step-narration">
+          <span className="step-count">
+            Step {currentSnapshot.stepIndex + 1} of {totalSteps}.
+          </span>{' '}
           {currentSnapshot.annotation}
-        </span>
+        </p>
 
-        <div className="scrubber-controls">
+        <div className="step-controls">
           <button
             type="button"
-            className="mini-step-btn"
+            className="step-nav-btn"
             onClick={() => scrub(runnerState.viewingStepIndex - 1)}
             disabled={runnerState.viewingStepIndex === 0}
           >
-            &larr; Back
+            Back
           </button>
 
           {isPerturb && (
             <button
               type="button"
-              className="mini-step-btn"
+              className="step-nav-btn"
               onClick={toggleAutoPlay}
               disabled={stepDisabled && isAtHistoryTip}
             >
@@ -555,13 +467,13 @@ export function CodeStage({
             </button>
           )}
 
-          <div className="step-dots" role="group" aria-label="Execution History">
+          <div className="step-dots" role="group" aria-label="Execution history">
             {displaySteps.map((s) => {
               const isUnlocked = s.stepIndex <= runnerState.unlockedMaxStepIndex;
               const isCurrent = s.stepIndex === runnerState.viewingStepIndex;
               const dotLabel = isUnlocked
                 ? `Jump to step ${s.stepIndex + 1}`
-                : `Step ${s.stepIndex + 1} (locked behind checkpoint)`;
+                : `Step ${s.stepIndex + 1} locked behind checkpoint`;
               return (
                 <button
                   key={s.stepIndex}
@@ -583,12 +495,12 @@ export function CodeStage({
 
           <button
             type="button"
-            className="mini-step-btn"
+            className="step-nav-btn"
             onClick={step}
             disabled={stepDisabled}
-            title={stepDisabled && isAtHistoryTip ? 'Commit the active gate to advance' : undefined}
+            title={stepDisabled && isAtHistoryTip ? 'Commit the active checkpoint to continue' : undefined}
           >
-            Next &rarr;
+            Next
           </button>
         </div>
       </div>

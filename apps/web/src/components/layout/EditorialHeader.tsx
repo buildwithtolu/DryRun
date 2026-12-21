@@ -1,37 +1,32 @@
 import { useSessionStore } from '../../store/useSessionStore';
-import { CONCEPT_TITLES, MODULE_NUMBERS, ROLE_LABELS } from '../common/moduleLabels';
 
 export function EditorialHeader() {
   const {
     activeView,
-    activeChallenge,
-    runnerState,
     report,
     isSamplePreview,
     navigateTo,
     openSampleReport,
+    exitSampleReport,
   } = useSessionStore();
 
-  const modNum = MODULE_NUMBERS[activeChallenge.conceptId] ?? 'Module';
-  const conceptTitle = CONCEPT_TITLES[activeChallenge.conceptId] ?? activeChallenge.conceptId;
-  const stageLabel =
-    runnerState.mode === 'perturb'
-      ? 'What-If Perturbation'
-      : ROLE_LABELS[activeChallenge.role];
+  const onEntry = activeView === 'entry';
+  const onLab = activeView === 'lab' || activeView === 'summary';
+  const onReport = activeView === 'report';
 
   return (
-    <header className="editorial-header">
+    <header className="app-header">
       <button
         type="button"
         className="brand-btn"
         onClick={() => navigateTo('entry')}
-        title="Return to DryRun modules"
+        aria-label="DryRun home"
       >
         <svg
           className="brand-mark"
           viewBox="0 0 32 32"
-          width="38"
-          height="38"
+          width="32"
+          height="32"
           aria-hidden="true"
         >
           <rect width="32" height="32" fill="#1A1A1A" />
@@ -48,45 +43,54 @@ export function EditorialHeader() {
             D
           </text>
         </svg>
-        <span className="brand-wordmark">DRYRUN</span>
+        <span className="brand-wordmark">DryRun</span>
       </button>
 
-      {(activeView === 'lab' || activeView === 'summary') && (
-        <nav className="header-nav-center" aria-label="Workspace Navigation">
-          <button
-            type="button"
-            className="cta-link"
-            onClick={() => navigateTo('entry')}
-          >
-            &larr; Modules
-          </button>
-          <span className="header-divider" aria-hidden="true">|</span>
-          <span className="label-tiny">
-            {modNum} &middot; {conceptTitle} &middot; {stageLabel}
-          </span>
-        </nav>
-      )}
+      <nav className="header-nav" aria-label="Primary navigation">
+        <button
+          type="button"
+          className={`nav-link ${onEntry ? 'is-active' : ''}`}
+          aria-current={onEntry ? 'page' : undefined}
+          onClick={() => navigateTo('entry')}
+        >
+          Modules
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${onLab ? 'is-active' : ''}`}
+          aria-current={onLab ? 'page' : undefined}
+          onClick={() => navigateTo('lab')}
+        >
+          Workspace
+        </button>
+        <button
+          type="button"
+          className={`nav-link ${onReport && !isSamplePreview ? 'is-active' : ''}`}
+          aria-current={onReport && !isSamplePreview ? 'page' : undefined}
+          onClick={() => navigateTo('report')}
+        >
+          {report.totalFirstAttempts > 0 ? `Report (${report.totalFirstAttempts}/18)` : 'Report'}
+        </button>
+      </nav>
 
-      <div className="header-actions">
-        {isSamplePreview && activeView === 'report' ? (
-          <span className="label-muted">Viewing Sample Report</span>
-        ) : report.totalFirstAttempts === 0 ? (
+      <div className="header-utility">
+        {isSamplePreview && onReport ? (
           <button
             type="button"
-            className="cta-link"
+            className="nav-utility-btn"
+            onClick={exitSampleReport}
+          >
+            Exit sample
+          </button>
+        ) : !onEntry && !onReport && report.totalFirstAttempts === 0 ? (
+          <button
+            type="button"
+            className="nav-utility-btn"
             onClick={openSampleReport}
           >
-            Sample Diagnostic Report
+            Sample report
           </button>
-        ) : (
-          <button
-            type="button"
-            className="cta-link"
-            onClick={() => navigateTo('report')}
-          >
-            Diagnostic Report ({report.totalFirstAttempts}/18)
-          </button>
-        )}
+        ) : null}
       </div>
     </header>
   );

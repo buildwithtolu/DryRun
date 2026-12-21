@@ -6,6 +6,8 @@ dist/
 .env.*
 coverage/
 .vercel/
+.backup-v1-web/
+.taste-skill/
 design-refs/
 DESIGN.md
 plan.md

@@ -1,11 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { getMisconceptionMeta } from '@dryrun/engine';
 import { useSessionStore } from '../../store/useSessionStore';
 import { InlineCodeText } from '../common/InlineCodeText';
 import { CONCEPT_TITLES, ROLE_LABELS } from '../common/moduleLabels';
 import { highlightLine } from '../common/syntaxHighlight';
 
-export function DivergenceModal({ onPeekWorkspace }: { onPeekWorkspace: () => void }) {
+export function DivergenceModal({
+  wrongChoiceIds,
+  onRecordWrongChoice,
+  onPeekWorkspace,
+}: {
+  wrongChoiceIds: string[];
+  onRecordWrongChoice: (choiceId: string) => void;
+  onPeekWorkspace: () => void;
+}) {
   const {
     activeChallenge,
     runnerState,
@@ -15,11 +23,16 @@ export function DivergenceModal({ onPeekWorkspace }: { onPeekWorkspace: () => vo
     commitWhyCheck,
   } = useSessionStore();
 
-  const [wrongChoiceIds, setWrongChoiceIds] = useState<string[]>([]);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setWrongChoiceIds([]);
-  }, [activeChallenge.id, activeCheckpoint?.id]);
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    sheetRef.current?.focus();
+    return () => {
+      previouslyFocused?.focus();
+    };
+  }, []);
 
   useEffect(() => {
     if (runnerState.phase !== 'awaiting-why-check' || !activeCheckpoint) {
@@ -59,207 +72,131 @@ export function DivergenceModal({ onPeekWorkspace }: { onPeekWorkspace: () => vo
 
   return (
     <div
-      className="divergence-backdrop"
+      className="modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="divergence-title"
     >
-      <div className="divergence-modal">
-        <div className="divergence-header">
+      <div className="modal-sheet" ref={sheetRef} tabIndex={-1}>
+        <div className="modal-header">
           <div>
-            <div className="label-tiny">
-              Prediction Mismatch &middot; Line {currentSnapshot.line}
-            </div>
-            <div className="mono" style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 2 }}>
-              {CONCEPT_TITLES[activeChallenge.conceptId]} &middot; {ROLE_LABELS[activeChallenge.role]}
-            </div>
+            <h2 className="ts-title modal-heading">
+              Prediction mismatch on line {currentSnapshot.line}
+            </h2>
+            <p className="modal-context">
+              {CONCEPT_TITLES[activeChallenge.conceptId]}, {ROLE_LABELS[activeChallenge.role].toLowerCase()}
+            </p>
           </div>
           <button
             type="button"
-            className="btn-outline"
+            className="secondary-btn"
             onClick={onPeekWorkspace}
           >
-            Inspect Runtime Panels (Esc)
+            Inspect runtime
           </button>
         </div>
 
-        <div className="divergence-body">
-          {/* Left: What You Predicted vs Actual Runtime + Syntax-Highlighted Line Excerpt */}
-          <div>
-            <div className="comparison-section">
-              <div className="stack-column">
-                <div className="stack-col-label">What You Predicted</div>
-                <div className="diff-frame is-predicted">
-                  <span className="mono-pill" style={{ marginBottom: 6, display: 'inline-block' }}>
-                    Your Choice &middot; {resolution.confidence}
-                  </span>
-                  <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                    {cmp.targetLabel}
-                  </div>
-                  <div className="mono" style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>
-                    {cmp.predictedDisplay}
-                  </div>
-                  {selectedOption && (
-                    <div
-                      style={{
-                        fontSize: 11.5,
-                        color: 'var(--ink-secondary)',
-                        marginTop: 6,
-                        paddingTop: 6,
-                        borderTop: 'var(--hairline-subtle)',
-                      }}
-                    >
-                      Option picked: <span className="mono">{selectedOption.label}</span>
-                    </div>
-                  )}
-                </div>
+        <div className="modal-grid">
+          <div className="modal-evidence-col">
+            <div className="compare-pair">
+              <div className="compare-card is-predicted">
+                <span className="compare-label">What you predicted</span>
+                <span className="compare-target">{cmp.targetLabel}</span>
+                <div className="compare-value">{cmp.predictedDisplay}</div>
+                {selectedOption && (
+                  <p className="compare-note">
+                    Picked: <span className="mono">{selectedOption.label}</span>
+                  </p>
+                )}
               </div>
 
-              <div className="stack-column">
-                <div className="stack-col-label">What Actually Happened</div>
-                <div className="diff-frame is-diverged">
-                  <span
-                    className="mono-pill is-vermilion"
-                    style={{ marginBottom: 6, display: 'inline-block' }}
-                  >
-                    Actual Runtime State
-                  </span>
-                  <div className="mono" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
-                    {cmp.targetLabel}
-                  </div>
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: 'var(--accent-vermilion)',
-                      marginTop: 4,
-                    }}
-                  >
-                    {cmp.actualDisplay}
-                  </div>
-                </div>
+              <div className="compare-card is-actual">
+                <span className="compare-label is-accent">What actually happened</span>
+                <span className="compare-target">{cmp.targetLabel}</span>
+                <div className="compare-value is-accent">{cmp.actualDisplay}</div>
               </div>
             </div>
 
-            <div className="excerpt-box" aria-label="Diverging Code Line">
+            <div className="excerpt-sheet" aria-label="Diverging code line">
               {excerpt.map((text, i) => {
                 const lineNum = startIdx + i + 1;
                 const isTarget = lineNum === currentSnapshot.line;
                 return (
-                  <span
+                  <div
                     key={lineNum}
                     className={`excerpt-line ${isTarget ? 'is-highlight' : ''}`}
                   >
-                    <span className="mono" style={{ color: 'var(--ink-muted)', marginRight: 10 }}>
-                      {String(lineNum).padStart(2, '0')}
-                    </span>
-                    {highlightLine(text)}
-                  </span>
+                    <span className="excerpt-num">{lineNum}</span>
+                    <span className="line-code">{highlightLine(text)}</span>
+                  </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Right: Illusion Alert, Identified Misconception, Evidence & Mandatory Why Check */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="modal-explain-col">
             {resolution.illusionAlert && (
-              <div
-                style={{
-                  border: '2px solid var(--accent-vermilion)',
-                  background: 'var(--accent-vermilion-tint)',
-                  padding: '8px 12px',
-                  marginBottom: 14,
-                }}
-              >
-                <div className="label-tiny">Illusion of Competence Detected</div>
-                <p style={{ fontSize: 12.5, color: 'var(--ink-primary)', marginTop: 2 }}>
-                  You marked <strong>Certain</strong>, yet your mental model diverged from
-                  actual machine execution.
-                </p>
+              <div className="illusion-callout">
+                <strong>Illusion of competence.</strong> You rated this prediction{' '}
+                <strong>Certain</strong>, yet actual runtime execution diverged.
               </div>
             )}
 
-            <div className="misconception-box">
-              <div className="label-tiny">Identified Misconception</div>
-              <h2 id="divergence-title" className="misconception-name">
-                {meta ? meta.title : 'Runtime Mental-Model Divergence'}
-              </h2>
-              <p className="explanation-text">
+            <div className="misconception-detail">
+              <h3 id="divergence-title" className="misconception-title">
+                {meta ? meta.title : 'Runtime mental-model mismatch'}
+              </h3>
+              <p className="explanation-body">
                 <InlineCodeText text={resolution.divergenceSummary} />
-                {meta && (
-                  <>
-                    <br />
-                    <br />
-                    <strong>Machine rule:</strong> <InlineCodeText text={meta.runtimeRule} />
-                  </>
-                )}
               </p>
+              {meta && (
+                <p className="explanation-body">
+                  <strong>Rule:</strong> <InlineCodeText text={meta.runtimeRule} />
+                </p>
+              )}
+              <dl className="evidence-facts">
+                <div>
+                  <dt>Confidence</dt>
+                  <dd className={resolution.illusionAlert ? 'is-accent' : ''}>
+                    {resolution.confidence.charAt(0).toUpperCase() + resolution.confidence.slice(1)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Source</dt>
+                  <dd>{meta?.evidenceSource ?? 'Verified runtime specification'}</dd>
+                </div>
+              </dl>
             </div>
 
-            <div className="telemetry-mini-grid">
-              <div className="telemetry-mini-cell">
-                <div className="label-muted">Confidence Committed</div>
-                <div
-                  className="mono"
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: resolution.illusionAlert
-                      ? 'var(--accent-vermilion)'
-                      : 'var(--ink-primary)',
-                    textTransform: 'uppercase',
-                    marginTop: 2,
-                  }}
-                >
-                  {resolution.confidence}
-                </div>
+            <div className="reflection-band">
+              <div className="decision-head">
+                <h4 className="decision-title">Why did this happen?</h4>
+                <span className="decision-hint">Required to continue</span>
               </div>
-              <div className="telemetry-mini-cell">
-                <div className="label-muted">Documented Evidence</div>
-                <div style={{ fontSize: 12, color: 'var(--ink-secondary)', marginTop: 3 }}>
-                  {meta?.evidenceSource ?? 'Curated Runtime Spec'}
-                </div>
-              </div>
-            </div>
-
-            <div className="why-check-box">
-              <div className="label-tiny" style={{ marginBottom: 6 }}>
-                Why Did It Diverge? (Required to Resume)
-              </div>
-              <p className="gate-prompt" style={{ marginBottom: 8 }}>
+              <p className="decision-prompt">
                 <InlineCodeText text={activeCheckpoint.whyCheck.question} />
               </p>
-              <div className="prediction-choices" style={{ marginBottom: 8 }}>
+              <div className="option-list">
                 {activeCheckpoint.whyCheck.choices.map((ch) => {
                   const isTriedWrong = wrongChoiceIds.includes(ch.id);
                   return (
                     <button
                       key={ch.id}
                       type="button"
-                      className={`choice-btn ${isTriedWrong ? 'is-wrong-choice' : ''}`}
-                      style={{
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: 13,
-                        flexDirection: 'column',
-                        alignItems: 'flex-start',
-                        gap: 4,
-                      }}
+                      className={`option-row is-reflection ${isTriedWrong ? 'is-wrong' : ''}`}
                       onClick={() => {
                         if (!ch.isCorrect) {
-                          setWrongChoiceIds((prev) =>
-                            prev.includes(ch.id) ? prev : [...prev, ch.id]
-                          );
+                          onRecordWrongChoice(ch.id);
                         }
                         commitWhyCheck(ch.id);
                       }}
                     >
-                      <span>
+                      <span className="option-text">
                         <InlineCodeText text={ch.text} />
                       </span>
                       {isTriedWrong && (
-                        <span className="label-tiny" style={{ fontSize: 9.5 }}>
-                          Not quite. Compare Predicted vs. Actual on the left.
+                        <span className="option-error-note">
+                          Not quite. Compare Predicted and Actual on the left.
                         </span>
                       )}
                     </button>
@@ -267,9 +204,8 @@ export function DivergenceModal({ onPeekWorkspace }: { onPeekWorkspace: () => vo
                 })}
               </div>
               {lastWhyError && wrongChoiceIds.length === 0 && (
-                <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-vermilion)' }}>
-                  Not quite. Compare the dashed prediction against Actual Runtime on the left and
-                  try the other explanation.
+                <p className="inline-error">
+                  Not quite. Compare Predicted and Actual on the left and try the other explanation.
                 </p>
               )}
             </div>
