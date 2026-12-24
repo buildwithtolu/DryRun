@@ -126,12 +126,12 @@ export function DiagnosticReportView() {
 
         <div className="report-controls">
           {!isSamplePreview && activeReport.totalFirstAttempts > 0 && (
-            <button type="button" className="secondary-btn" onClick={openSampleReport}>
+            <button key="sample-btn" type="button" className="secondary-btn" onClick={openSampleReport}>
               Sample report
             </button>
           )}
           {isSamplePreview && (
-            <button type="button" className="secondary-btn is-strong" onClick={exitSampleReport}>
+            <button key="live-btn" type="button" className="secondary-btn is-strong" onClick={exitSampleReport}>
               Live session ({report.totalFirstAttempts}/18)
             </button>
           )}

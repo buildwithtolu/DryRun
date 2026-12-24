@@ -66,7 +66,7 @@ export function DivergenceModal({
   const cmp = resolution.ghostComparison;
 
   const lines = activeChallenge.code.split('\n');
-  const startIdx = Math.max(0, currentSnapshot.line - 3);
+  const startIdx = Math.max(0, currentSnapshot.line - 2);
   const endIdx = Math.min(lines.length, currentSnapshot.line + 2);
   const excerpt = lines.slice(startIdx, endIdx);
 
@@ -132,9 +132,7 @@ export function DivergenceModal({
                 );
               })}
             </div>
-          </div>
 
-          <div className="modal-explain-col">
             {resolution.illusionAlert && (
               <div className="illusion-callout">
                 <strong>Illusion of competence.</strong> You rated this prediction{' '}
@@ -142,6 +140,21 @@ export function DivergenceModal({
               </div>
             )}
 
+            <dl className="evidence-facts">
+              <div>
+                <dt>Confidence</dt>
+                <dd className={resolution.illusionAlert ? 'is-accent' : ''}>
+                  {resolution.confidence.charAt(0).toUpperCase() + resolution.confidence.slice(1)}
+                </dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>{meta?.evidenceSource ?? 'Verified runtime specification'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="modal-explain-col">
             <div className="misconception-detail">
               <h3 id="divergence-title" className="misconception-title">
                 {meta ? meta.title : 'Runtime mental-model mismatch'}
@@ -154,18 +167,6 @@ export function DivergenceModal({
                   <strong>Rule:</strong> <InlineCodeText text={meta.runtimeRule} />
                 </p>
               )}
-              <dl className="evidence-facts">
-                <div>
-                  <dt>Confidence</dt>
-                  <dd className={resolution.illusionAlert ? 'is-accent' : ''}>
-                    {resolution.confidence.charAt(0).toUpperCase() + resolution.confidence.slice(1)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Source</dt>
-                  <dd>{meta?.evidenceSource ?? 'Verified runtime specification'}</dd>
-                </div>
-              </dl>
             </div>
 
             <div className="reflection-band">

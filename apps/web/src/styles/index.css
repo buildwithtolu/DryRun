@@ -262,9 +262,13 @@ button:focus-visible,
   background: var(--ink-primary);
   border-color: var(--ink-primary);
   color: #ffffff;
+  transition: opacity 140ms ease;
 }
 
 .secondary-btn.is-strong:hover:not(:disabled) {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: #ffffff;
   opacity: 0.9;
 }
 
@@ -308,7 +312,7 @@ button:focus-visible,
 .app-container {
   max-width: 1340px;
   margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 36px) 14px;
+  padding: 0 clamp(16px, 3vw, 36px) max(14px, env(safe-area-inset-bottom));
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -821,6 +825,7 @@ button:focus-visible,
   align-self: stretch;
   background: var(--surface-sheet);
   padding-right: 6px;
+  box-shadow: -6px 0 8px -6px rgba(26, 26, 26, 0.14);
 }
 
 .code-line.is-active .line-pin-slot {
@@ -981,8 +986,10 @@ button:focus-visible,
 
 .option-row.is-reflection {
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.45;
+  min-block-size: 2.25rem;
+  padding: 7px 11px;
+  font-size: 13.5px;
+  line-height: 1.38;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -1456,7 +1463,7 @@ button:focus-visible,
 
 .queues-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 10px;
 }
 
@@ -1536,20 +1543,20 @@ button:focus-visible,
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 10px 16px;
 }
 
 .modal-sheet {
   width: 100%;
-  max-width: 1020px;
-  max-height: calc(100vh - 32px);
+  max-width: 1080px;
+  max-height: calc(100dvh - 20px);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--surface-sheet);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   box-shadow: var(--shadow-modal);
-  padding: 24px 28px;
+  padding: 16px 22px;
 }
 
 .modal-sheet:focus {
@@ -1562,19 +1569,19 @@ button:focus-visible,
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 14px;
-  margin-bottom: 20px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .modal-heading {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 580;
   color: var(--ink-primary);
 }
 
 .modal-context {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink-muted);
   margin-top: 2px;
 }
@@ -1582,7 +1589,7 @@ button:focus-visible,
 .modal-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 28px;
+  gap: 20px;
   align-items: start;
 }
 
@@ -1591,21 +1598,21 @@ button:focus-visible,
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .compare-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
 }
 
 .compare-card {
   border-radius: var(--radius-control);
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .compare-card.is-predicted {
@@ -1650,10 +1657,10 @@ button:focus-visible,
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-control);
   background: var(--surface-inspector);
-  padding: 10px 0;
+  padding: 7px 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.48;
   overflow-x: auto;
 }
 
@@ -1677,41 +1684,41 @@ button:focus-visible,
 }
 
 .illusion-callout {
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius-control);
   border: 1px solid rgba(196, 43, 28, 0.4);
   background: var(--brand-vermilion-tint);
   color: var(--ink-primary);
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 
 .misconception-detail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .misconception-title {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink-primary);
 }
 
 .explanation-body {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--ink-secondary);
-  line-height: 1.52;
+  line-height: 1.44;
 }
 
 .evidence-facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 12px 24px;
-  margin-top: 4px;
-  padding-top: 10px;
+  gap: 8px 20px;
+  margin-top: 0;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .evidence-facts dt {
@@ -1726,10 +1733,14 @@ button:focus-visible,
 }
 
 .reflection-band {
-  padding: 14px 16px;
+  padding: 11px 14px;
   border-radius: var(--radius-control);
   background: var(--surface-inspector);
   border: 1px solid var(--border-subtle);
+}
+
+.reflection-band .option-list {
+  margin-bottom: 0;
 }
 
 .inline-error {
@@ -1950,7 +1961,9 @@ button:focus-visible,
   border-bottom: 0;
 }
 
-.col-action {
+.col-action,
+.data-table th.col-action,
+.data-table td.col-action {
   text-align: right;
   white-space: nowrap;
 }
@@ -2278,5 +2291,196 @@ button:focus-visible,
   }
   .modal-sheet {
     padding: 18px;
+  }
+  .module-switcher {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .module-tab {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 430px) {
+  .stage-segment {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage-btn {
+    padding: 0 6px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .code-surface {
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+  .code-line {
+    grid-template-columns: 24px 1fr 18px;
+  }
+  .line-num {
+    padding-right: 5px;
+    font-size: 9.5px;
+  }
+  .line-code {
+    padding-right: 8px;
+  }
+  .line-pin-slot {
+    padding-right: 3px;
+  }
+}
+
+@media (max-width: 400px) {
+  .step-controls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .step-dots {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+  }
+  .step-dot {
+    width: 18px;
+    height: 28px;
+  }
+  .step-nav-btn {
+    padding: 0 9px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .header-nav {
+    gap: 2px;
+  }
+  .nav-link {
+    padding: 0 4px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 350px) {
+  .stage-btn {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .code-surface {
+    font-size: 10px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .option-key,
+  .decision-band.is-locked .decision-hint {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 961px) {
+  .app-header {
+    min-height: 42px;
+    padding: 3px 0;
+    margin-bottom: 6px;
+  }
+  .lab-shell {
+    gap: 6px;
+  }
+  .module-tab {
+    min-block-size: 2rem;
+  }
+  .stage-btn {
+    min-block-size: 1.9rem;
+  }
+  .code-head {
+    padding: 6px 14px 5px;
+  }
+  .code-title {
+    font-size: 1.02rem;
+    margin-bottom: 1px;
+  }
+  .code-subtitle {
+    font-size: 12px;
+  }
+  .code-surface {
+    padding: 3px 0;
+    font-size: 11.25px;
+    line-height: 1.24;
+  }
+  .code-line {
+    padding: 0;
+  }
+  .decision-band {
+    padding: 6px 14px 7px;
+  }
+  .decision-head {
+    margin-bottom: 3px;
+  }
+  .decision-prompt {
+    font-size: 13px;
+    line-height: 1.32;
+    margin-bottom: 5px;
+  }
+  .decision-copy {
+    font-size: 12.5px;
+    margin-bottom: 7px;
+  }
+  .option-list {
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .option-row {
+    min-block-size: 1.75rem;
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+  .confidence-group {
+    margin-bottom: 5px;
+  }
+  .conf-choice {
+    min-block-size: 1.7rem;
+    font-size: 12.5px;
+  }
+  .decision-band .commit-btn {
+    min-block-size: 2.1rem;
+    padding: 0.3em 0.95em;
+    font-size: 0.9rem;
+  }
+  .step-footer {
+    margin-top: 4px;
+    gap: 6px 12px;
+  }
+  .step-narration {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .step-nav-btn {
+    min-block-size: 1.9rem;
+    font-size: 12px;
+  }
+  .proof-inspector {
+    padding: 12px 15px;
+    gap: 10px;
+  }
+  .frame-card,
+  .heap-card,
+  .closure-card,
+  .queue-card {
+    padding: 6px 10px;
+  }
+  .folio-sheet {
+    padding: 20px 24px;
+    gap: 16px;
+  }
+  .summary-metrics {
+    padding: 14px 0;
   }
 }
